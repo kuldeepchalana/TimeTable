@@ -1,0 +1,2022 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GMS Pakka Khurd — School Time Table (2026–2027)</title>
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS & RESET (Zero-dependency, offline-ready)
+       ========================================================================== */
+    :root {
+      --bg-page: #f4f6f9;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f8fafc;
+      --border-light: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+
+      --accent-primary: #1e40af;
+      --accent-primary-hover: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+
+      --live-badge: #16a34a;
+      --sim-badge: #d97706;
+      --today-col-bg: #f0f9ff;
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --radius-xl: 18px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06);
+      --shadow-float: 0 18px 40px -10px rgba(15, 23, 42, 0.22), 0 4px 14px -2px rgba(15, 23, 42, 0.08);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      padding-bottom: 110px; /* Room for floating tile at bottom */
+    }
+
+    /* ==========================================================================
+       2. LAYOUT & HEADER
+       ========================================================================== */
+    .app-container {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 20px 16px 40px;
+    }
+
+    .app-header {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 18px 22px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, #1e3a8a, #2563eb);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 3px 8px rgba(37, 99, 235, 0.28);
+    }
+
+    .brand-title {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .brand-subtitle {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .live-clock-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 8px 14px;
+      font-size: 0.875rem;
+    }
+
+    .clock-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #94a3b8;
+      flex-shrink: 0;
+    }
+
+    .clock-dot.active {
+      background: var(--live-badge);
+      box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.22);
+      animation: pulse 2s infinite;
+    }
+
+    .clock-dot.simulated {
+      background: var(--sim-badge);
+      box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.22);
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.92); }
+    }
+
+    .clock-day {
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .clock-time {
+      font-variant-numeric: tabular-nums;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .btn-print {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 9px 16px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-print:hover {
+      background: var(--bg-subtle);
+      border-color: var(--accent-primary);
+      color: var(--accent-primary);
+    }
+
+    /* ==========================================================================
+       3. FOUR-OPTION SELECTOR MENU
+       ========================================================================== */
+    .nav-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .nav-card {
+      appearance: none;
+      background: var(--bg-surface);
+      border: 2px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: all 0.16s ease;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .nav-card:hover {
+      border-color: var(--accent-border);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .nav-card.active {
+      background: var(--accent-primary);
+      border-color: var(--accent-primary);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(30, 64, 175, 0.28);
+    }
+
+    .nav-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: var(--accent-soft);
+      color: var(--accent-primary);
+      font-weight: 800;
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .nav-card.active .nav-badge {
+      background: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+    }
+
+    .nav-label-title {
+      font-size: 0.98rem;
+      font-weight: 700;
+      display: block;
+    }
+
+    .nav-label-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      display: block;
+      margin-top: 1px;
+    }
+
+    .nav-card.active .nav-label-sub {
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    /* ==========================================================================
+       4. TEACHER SELECTOR BAR
+       ========================================================================== */
+    .teacher-bar {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+      margin-bottom: 18px;
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .teacher-bar.visible {
+      display: flex;
+    }
+
+    .teacher-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .teacher-pills-label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-right: 4px;
+    }
+
+    .teacher-btn {
+      appearance: none;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .teacher-btn:hover {
+      border-color: var(--accent-primary);
+      color: var(--accent-primary);
+      background: var(--accent-soft);
+    }
+
+    .teacher-btn.active {
+      background: var(--accent-primary);
+      border-color: var(--accent-primary);
+      color: #ffffff;
+    }
+
+    .teacher-summary-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    /* ==========================================================================
+       5. TIMETABLE CARD & TABLE
+       ========================================================================== */
+    .table-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+    }
+
+    .table-header-bar {
+      padding: 16px 22px;
+      border-bottom: 1px solid var(--border-light);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-subtle);
+    }
+
+    .table-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .table-meta {
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table.timetable {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 880px;
+      table-layout: fixed;
+    }
+
+    table.timetable th,
+    table.timetable td {
+      border: 1px solid var(--border-light);
+      padding: 10px 8px;
+      text-align: center;
+      vertical-align: middle;
+    }
+
+    table.timetable thead th {
+      background: #1e293b;
+      color: #ffffff;
+      font-size: 0.84rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      padding: 12px 8px;
+    }
+
+    table.timetable thead th:first-child {
+      width: 158px;
+      text-align: left;
+      padding-left: 14px;
+    }
+
+    table.timetable thead th.is-today {
+      background: #1d4ed8;
+    }
+
+    .today-tag {
+      display: inline-block;
+      margin-left: 5px;
+      font-size: 0.64rem;
+      background: #facc15;
+      color: #0f172a;
+      padding: 1px 5px;
+      border-radius: 4px;
+      vertical-align: middle;
+      font-weight: 800;
+    }
+
+    td.period-col {
+      text-align: left;
+      padding-left: 14px;
+      background: var(--bg-subtle);
+      position: sticky;
+      left: 0;
+      z-index: 2;
+    }
+
+    .period-name {
+      font-weight: 700;
+      font-size: 0.88rem;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .period-time {
+      font-size: 0.77rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      margin-top: 2px;
+      display: block;
+    }
+
+    /* Banner Rows (Assembly & Recess) */
+    tr.banner-row td.banner-cell {
+      font-weight: 700;
+      font-size: 0.9rem;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      padding: 10px 14px;
+    }
+
+    tr.banner-assembly td.banner-cell {
+      background: #eff6ff;
+      color: #1e40af;
+    }
+
+    tr.banner-recess td.banner-cell {
+      background: #fffbeb;
+      color: #b45309;
+    }
+
+    /* Subject Pills & Cell Content */
+    .slot-content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .subject-pill {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      line-height: 1.25;
+      border: 1px solid transparent;
+    }
+
+    .slot-subtext {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .class-badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #1e293b;
+      background: #e2e8f0;
+      padding: 2px 8px;
+      border-radius: 5px;
+    }
+
+    .free-slot {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #94a3b8;
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+
+    /* Subtle Color-Coded Subject Pills */
+    .subj-science    { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+    .subj-math       { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+    .subj-english    { background: #f5f3ff; color: #6d28d9; border-color: #ddd6fe; }
+    .subj-punjabi    { background: #fff7ed; color: #c2410c; border-color: #fed7aa; }
+    .subj-hindi      { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+    .subj-social     { background: #fefce8; color: #a16207; border-color: #fef08a; }
+    .subj-computer   { background: #ecfeff; color: #0e7490; border-color: #a5f3fc; }
+    .subj-drawing    { background: #fdf2f8; color: #be185d; border-color: #fbcfe8; }
+    .subj-phyedu     { background: #f7fee7; color: #4d7c0f; border-color: #d9f99d; }
+    .subj-wl         { background: #f1f5f9; color: #334155; border-color: #cbd5e1; }
+    .subj-mindful    { background: #eef2ff; color: #4338ca; border-color: #c7d2fe; }
+
+    /* Live Highlighting in Table */
+    td.is-today-col {
+      background-color: var(--today-col-bg);
+    }
+
+    tr.is-current-row td {
+      background-color: #fefce8;
+    }
+
+    tr.is-current-row td.period-col {
+      background-color: #fef9c3;
+      border-left: 4px solid #eab308;
+    }
+
+    td.is-current-cell {
+      background-color: #fef08a !important;
+      box-shadow: inset 0 0 0 2px #ca8a04;
+    }
+
+    @keyframes locateFlash {
+      0%, 100% { box-shadow: inset 0 0 0 2px #ca8a04; }
+      50% { box-shadow: inset 0 0 0 5px #1d4ed8, 0 0 18px rgba(29, 78, 216, 0.45); }
+    }
+
+    .locate-flash {
+      animation: locateFlash 0.65s ease-in-out 3;
+    }
+
+    .live-pill {
+      display: inline-block;
+      background: #dc2626;
+      color: #ffffff;
+      font-size: 0.62rem;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 4px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .table-footer {
+      padding: 12px 22px;
+      background: var(--bg-subtle);
+      border-top: 1px solid var(--border-light);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    /* ==========================================================================
+       6. BIGGER FLOATING PRESENT-PERIOD TILE (Glassmorphic, Draggable)
+       ========================================================================== */
+    .floating-tile {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      width: 390px;
+      max-width: calc(100vw - 24px);
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(203, 213, 225, 0.9);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-float);
+      z-index: 1000;
+      overflow: hidden;
+      transition: width 0.22s ease, border-radius 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    /* Theme accents for tile top border */
+    .floating-tile.state-live {
+      border-top: 4px solid #16a34a;
+    }
+    .floating-tile.state-assembly {
+      border-top: 4px solid #2563eb;
+      background: rgba(239, 246, 255, 0.95);
+    }
+    .floating-tile.state-recess {
+      border-top: 4px solid #d97706;
+      background: rgba(255, 251, 235, 0.95);
+    }
+    .floating-tile.state-free {
+      border-top: 4px solid #0ea5e9;
+      background: rgba(240, 249, 255, 0.95);
+    }
+    .floating-tile.state-closed {
+      border-top: 4px solid #64748b;
+    }
+
+    /* Minimized compact pill state */
+    .floating-tile.minimized {
+      width: auto;
+      min-width: 260px;
+      border-radius: 999px;
+      border-top-width: 1px;
+    }
+
+    .floating-tile.minimized .tile-body,
+    .floating-tile.minimized .sim-drawer {
+      display: none;
+    }
+
+    .floating-tile.minimized .tile-header {
+      padding: 10px 14px;
+      border-bottom: none;
+    }
+
+    .tile-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 11px 15px;
+      border-bottom: 1px solid rgba(226, 232, 240, 0.85);
+      cursor: grab;
+      user-select: none;
+      background: rgba(248, 250, 252, 0.65);
+    }
+
+    .tile-header:active {
+      cursor: grabbing;
+    }
+
+    .tile-status-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+
+    .status-badge.live {
+      background: #dcfce7;
+      color: #15803d;
+    }
+
+    .status-badge.sim {
+      background: #fef3c7;
+      color: #b45309;
+    }
+
+    .status-badge.closed {
+      background: #e2e8f0;
+      color: #475569;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .status-badge.live .status-dot {
+      animation: pulse 1.6s infinite;
+    }
+
+    .tile-context-label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tile-controls {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .tile-icon-btn {
+      appearance: none;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-secondary);
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .tile-icon-btn:hover {
+      background: rgba(15, 23, 42, 0.06);
+      color: var(--text-primary);
+    }
+
+    .tile-icon-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent-primary);
+      border-color: var(--accent-border);
+    }
+
+    /* Tile Main Body */
+    .tile-body {
+      padding: 16px 18px 14px;
+    }
+
+    .tile-main-subject {
+      font-size: 1.55rem;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.2;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .tile-subject-tag {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 10px;
+      font-size: 1.35rem;
+      font-weight: 800;
+      border: 1px solid transparent;
+    }
+
+    .tile-sub-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+
+    .tile-teacher-name {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-primary);
+    }
+
+    .tile-time-range {
+      font-variant-numeric: tabular-nums;
+      color: var(--text-muted);
+      font-size: 0.82rem;
+    }
+
+    /* Progress Bar */
+    .progress-wrap {
+      margin-bottom: 13px;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      margin-bottom: 5px;
+    }
+
+    .progress-remaining {
+      color: var(--accent-primary);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #2563eb, #16a34a);
+      border-radius: 999px;
+      width: 0%;
+      transition: width 0.5s ease;
+    }
+
+    /* Up Next & Locate Footer */
+    .tile-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border-strong);
+      font-size: 0.79rem;
+    }
+
+    .up-next-box {
+      color: var(--text-secondary);
+      min-width: 0;
+    }
+
+    .up-next-label {
+      font-weight: 800;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-size: 0.68rem;
+      letter-spacing: 0.04em;
+      display: block;
+    }
+
+    .up-next-value {
+      font-weight: 600;
+      color: var(--text-primary);
+      display: block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .btn-locate {
+      appearance: none;
+      background: var(--accent-soft);
+      color: var(--accent-primary);
+      border: 1px solid var(--accent-border);
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+      transition: all 0.14s ease;
+    }
+
+    .btn-locate:hover {
+      background: var(--accent-primary);
+      color: #ffffff;
+    }
+
+    /* ==========================================================================
+       7. TIME SIMULATOR DRAWER (Inside Floating Tile)
+       ========================================================================== */
+    .sim-drawer {
+      display: none;
+      padding: 12px 16px 14px;
+      background: #f8fafc;
+      border-top: 1px solid var(--border-light);
+    }
+
+    .sim-drawer.open {
+      display: block;
+    }
+
+    .sim-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .sim-title {
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
+    }
+
+    .btn-back-live {
+      appearance: none;
+      background: #dcfce7;
+      color: #15803d;
+      border: 1px solid #86efac;
+      border-radius: 6px;
+      padding: 3px 9px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-back-live:hover {
+      background: #16a34a;
+      color: #ffffff;
+    }
+
+    .sim-controls-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .sim-select,
+    .sim-input {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid var(--border-strong);
+      border-radius: 7px;
+      font-size: 0.8rem;
+      font-family: inherit;
+      background: #ffffff;
+      color: var(--text-primary);
+    }
+
+    .sim-quick-slots {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .sim-chip {
+      appearance: none;
+      background: #ffffff;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 3px 7px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    .sim-chip:hover {
+      border-color: var(--accent-primary);
+      color: var(--accent-primary);
+      background: var(--accent-soft);
+    }
+
+    /* ==========================================================================
+       8. RESPONSIVE BREAKPOINTS
+       ========================================================================== */
+    @media (max-width: 900px) {
+      .nav-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 600px) {
+      body {
+        padding-bottom: 240px;
+      }
+      .app-container {
+        padding: 12px 10px 24px;
+      }
+      .app-header {
+        padding: 14px;
+      }
+      .nav-grid {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+      .brand-title {
+        font-size: 1.15rem;
+      }
+
+      /* Full-width bottom dock on mobile */
+      .floating-tile {
+        left: 10px !important;
+        right: 10px !important;
+        bottom: 10px !important;
+        top: auto !important;
+        width: auto !important;
+        max-width: none;
+      }
+
+      .tile-header {
+        cursor: default;
+      }
+    }
+
+    /* ==========================================================================
+       9. PRINT STYLES (Single Landscape A4 Page, Hides Floating Tile & Controls)
+       ========================================================================== */
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 8mm;
+      }
+
+      body {
+        background: #ffffff;
+        color: #000000;
+        padding-bottom: 0;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .app-container {
+        max-width: 100%;
+        padding: 0;
+        margin: 0;
+      }
+
+      .nav-grid,
+      .teacher-bar,
+      .btn-print,
+      .live-clock-box,
+      .live-pill,
+      .today-tag,
+      .floating-tile {
+        display: none !important;
+      }
+
+      .app-header {
+        border: none;
+        box-shadow: none;
+        padding: 0 0 8px 0;
+        margin-bottom: 8px;
+        border-bottom: 2px solid #1e293b;
+        border-radius: 0;
+      }
+
+      .brand-icon {
+        display: none;
+      }
+
+      .table-card {
+        border: none;
+        box-shadow: none;
+        border-radius: 0;
+      }
+
+      .table-header-bar {
+        padding: 6px 0 8px;
+        background: #ffffff;
+        border-bottom: none;
+      }
+
+      .table-scroll {
+        overflow: visible;
+      }
+
+      table.timetable {
+        min-width: 0;
+        width: 100%;
+      }
+
+      table.timetable th,
+      table.timetable td {
+        padding: 5px 4px;
+        font-size: 0.74rem;
+      }
+
+      .subject-pill {
+        font-size: 0.72rem;
+        padding: 2px 6px;
+      }
+
+      .slot-subtext,
+      .period-time {
+        font-size: 0.68rem;
+      }
+
+      tr.is-current-row td,
+      td.is-today-col,
+      td.is-current-cell {
+        background-color: transparent !important;
+        box-shadow: none !important;
+      }
+
+      .table-footer {
+        padding: 6px 0 0;
+        background: #ffffff;
+        border-top: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- ====================================================================
+         HEADER
+         ==================================================================== -->
+    <header class="app-header">
+      <div class="brand-group">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">GMS Pakka Khurd — School Time Table</h1>
+          <p class="brand-subtitle">Academic Session 2026–2027 &bull; Classes 6th, 7th, 8th &amp; Teachers</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="live-clock-box" aria-live="polite">
+          <span id="clockDot" class="clock-dot"></span>
+          <span id="clockDay" class="clock-day">---</span>
+          <span id="clockTime" class="clock-time">--:--:--</span>
+        </div>
+
+        <button type="button" class="btn-print" onclick="window.print()" title="Print active timetable">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 6 2 18 2 18 9"></polyline>
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+            <rect x="6" y="14" width="12" height="8"></rect>
+          </svg>
+          Print Timetable
+        </button>
+      </div>
+    </header>
+
+    <!-- ====================================================================
+         FOUR-OPTION SELECTOR MENU
+         ==================================================================== -->
+    <nav class="nav-grid" aria-label="Timetable View Selector">
+      <button type="button" class="nav-card active" data-view="6th" onclick="selectView('6th')">
+        <span class="nav-badge">1</span>
+        <span>
+          <span class="nav-label-title">6th Class Time Table</span>
+          <span class="nav-label-sub">Monday – Saturday</span>
+        </span>
+      </button>
+
+      <button type="button" class="nav-card" data-view="7th" onclick="selectView('7th')">
+        <span class="nav-badge">2</span>
+        <span>
+          <span class="nav-label-title">7th Class Time Table</span>
+          <span class="nav-label-sub">Monday – Saturday</span>
+        </span>
+      </button>
+
+      <button type="button" class="nav-card" data-view="8th" onclick="selectView('8th')">
+        <span class="nav-badge">3</span>
+        <span>
+          <span class="nav-label-title">8th Class Time Table</span>
+          <span class="nav-label-sub">Monday – Saturday</span>
+        </span>
+      </button>
+
+      <button type="button" class="nav-card" data-view="teacher" onclick="selectView('teacher')">
+        <span class="nav-badge">4</span>
+        <span>
+          <span class="nav-label-title">Teacher Time Table</span>
+          <span class="nav-label-sub">All 5 Teachers</span>
+        </span>
+      </button>
+    </nav>
+
+    <!-- ====================================================================
+         TEACHER SELECTOR BAR (Option 4)
+         ==================================================================== -->
+    <section id="teacherBar" class="teacher-bar" aria-label="Select Teacher">
+      <div class="teacher-pills" id="teacherPills"></div>
+      <div id="teacherSummary" class="teacher-summary-badge"></div>
+    </section>
+
+    <!-- ====================================================================
+         TIMETABLE DISPLAY CARD
+         ==================================================================== -->
+    <main class="table-card">
+      <div class="table-header-bar">
+        <h2 id="tableTitle" class="table-title">6th Class — Time Table (2026–2027)</h2>
+        <span id="tableMeta" class="table-meta">School Timings: 9:00 AM – 3:20 PM</span>
+      </div>
+
+      <div class="table-scroll">
+        <table class="timetable" id="timetableElement">
+          <thead>
+            <tr id="tableHeadRow">
+              <th>Period &amp; Time</th>
+              <th data-day="0">Monday</th>
+              <th data-day="1">Tuesday</th>
+              <th data-day="2">Wednesday</th>
+              <th data-day="3">Thursday</th>
+              <th data-day="4">Friday</th>
+              <th data-day="5">Saturday</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="table-footer">
+        <span>GMS Pakka Khurd &bull; Session 2026–2027 &bull; Monday to Saturday</span>
+        <span id="statusFooter">Live slot highlight activates automatically during school hours (9:00 AM – 3:20 PM).</span>
+      </div>
+    </main>
+  </div>
+
+  <!-- ======================================================================
+       BIGGER FLOATING PRESENT-PERIOD LIVE TILE
+       ====================================================================== -->
+  <aside id="floatingTile" class="floating-tile state-closed" aria-label="Present Period Live Tile">
+    <!-- Draggable Header -->
+    <div id="tileDragHandle" class="tile-header" title="Drag to move (desktop)">
+      <div class="tile-status-group">
+        <span id="tileStatusBadge" class="status-badge closed">
+          <span class="status-dot"></span>
+          <span id="tileStatusText">CLOSED</span>
+        </span>
+        <span id="tileContextLabel" class="tile-context-label">6th Class</span>
+      </div>
+
+      <div class="tile-controls">
+        <!-- Preview / Time Simulator Toggle -->
+        <button type="button" id="btnToggleSim" class="tile-icon-btn" onclick="toggleSimDrawer()" title="Preview any Day/Period (Time Simulator)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+        </button>
+
+        <!-- Minimize / Expand Toggle -->
+        <button type="button" id="btnToggleMin" class="tile-icon-btn" onclick="toggleMinimizeTile()" title="Minimize / Expand">
+          <svg id="iconMinimize" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Body -->
+    <div id="tileBody" class="tile-body">
+      <!-- Populated dynamically via renderFloatingTile() -->
+    </div>
+
+    <!-- Compact Preview / Time Simulator Drawer -->
+    <div id="simDrawer" class="sim-drawer">
+      <div class="sim-header">
+        <span class="sim-title">Preview Period (Time Simulator)</span>
+        <button type="button" class="btn-back-live" onclick="resetToLiveTime()">Back to Live</button>
+      </div>
+
+      <div class="sim-controls-row">
+        <select id="simDaySelect" class="sim-select" onchange="applySimulatedTime()" aria-label="Simulate Day">
+          <option value="0">Monday</option>
+          <option value="1">Tuesday</option>
+          <option value="2">Wednesday</option>
+          <option value="3">Thursday</option>
+          <option value="4">Friday</option>
+          <option value="5">Saturday</option>
+          <option value="-1">Sunday</option>
+        </select>
+        <input type="time" id="simTimeInput" class="sim-input" value="09:45" onchange="applySimulatedTime()" aria-label="Simulate Time" />
+      </div>
+
+      <div class="sim-quick-slots">
+        <button type="button" class="sim-chip" onclick="quickSim('09:05')">Assembly</button>
+        <button type="button" class="sim-chip" onclick="quickSim('09:20')">P1</button>
+        <button type="button" class="sim-chip" onclick="quickSim('09:50')">P2</button>
+        <button type="button" class="sim-chip" onclick="quickSim('10:30')">P3</button>
+        <button type="button" class="sim-chip" onclick="quickSim('11:10')">P4</button>
+        <button type="button" class="sim-chip" onclick="quickSim('11:50')">P5</button>
+        <button type="button" class="sim-chip" onclick="quickSim('12:25')">Recess</button>
+        <button type="button" class="sim-chip" onclick="quickSim('12:55')">P6</button>
+        <button type="button" class="sim-chip" onclick="quickSim('13:35')">P7</button>
+        <button type="button" class="sim-chip" onclick="quickSim('14:15')">P8</button>
+        <button type="button" class="sim-chip" onclick="quickSim('14:55')">P9</button>
+      </div>
+    </div>
+  </aside>
+
+  <script>
+    /* ========================================================================
+       1. MASTER SCHEDULE CONFIGURATION & DATA (GMS Pakka Khurd, 2026–2027)
+       ======================================================================== */
+    const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+    const TEACHERS = [
+      "Kuldeep Kumar",
+      "Amandeep Singh",
+      "Amritpal Singh",
+      "Suckhdev",
+      "Parminder Kaur"
+    ];
+
+    const TIME_SLOTS = [
+      { id: "assembly", label: "Assembly",   time: "9:00 – 9:15 AM",   startMin: 540, endMin: 555, type: "banner", bannerClass: "banner-assembly", bannerText: "Morning Assembly" },
+      { id: 1,          label: "1st Period", time: "9:15 – 9:35 AM",   startMin: 555, endMin: 575, type: "period" },
+      { id: 2,          label: "2nd Period", time: "9:35 – 10:15 AM",  startMin: 575, endMin: 615, type: "period" },
+      { id: 3,          label: "3rd Period", time: "10:15 – 10:55 AM", startMin: 615, endMin: 655, type: "period" },
+      { id: 4,          label: "4th Period", time: "10:55 – 11:35 AM", startMin: 655, endMin: 695, type: "period" },
+      { id: 5,          label: "5th Period", time: "11:35 – 12:15 PM", startMin: 695, endMin: 735, type: "period" },
+      { id: "recess",   label: "Recess",     time: "12:15 – 12:40 PM", startMin: 735, endMin: 760, type: "banner", bannerClass: "banner-recess",   bannerText: "Recess / Lunch Break" },
+      { id: 6,          label: "6th Period", time: "12:40 – 1:20 PM",  startMin: 760, endMin: 800, type: "period" },
+      { id: 7,          label: "7th Period", time: "1:20 – 2:00 PM",   startMin: 800, endMin: 840, type: "period" },
+      { id: 8,          label: "8th Period", time: "2:00 – 2:40 PM",   startMin: 840, endMin: 880, type: "period" },
+      { id: 9,          label: "9th Period", time: "2:40 – 3:20 PM",   startMin: 880, endMin: 920, type: "period" }
+    ];
+
+    function allDays(subject, teacher) {
+      return Array.from({ length: 6 }, () => ({ subject, teacher }));
+    }
+
+    const MASTER_DATA = {
+      "6th": {
+        1: allDays("Mindfulness Programme", ""),
+        2: allDays("Science", "Kuldeep Kumar"),
+        3: allDays("Math", "Suckhdev"),
+        4: allDays("English", "Amandeep Singh"),
+        5: allDays("Punjabi", "Amandeep Singh"),
+        6: [
+          { subject: "English", teacher: "Amandeep Singh" },
+          { subject: "English", teacher: "Amandeep Singh" },
+          { subject: "Math", teacher: "Suckhdev" },
+          { subject: "Math", teacher: "Suckhdev" },
+          { subject: "Computer Science", teacher: "Parminder Kaur" },
+          { subject: "Computer Science", teacher: "Parminder Kaur" }
+        ],
+        7: [
+          { subject: "Hindi", teacher: "Suckhdev" },
+          { subject: "Hindi", teacher: "Suckhdev" },
+          { subject: "Hindi", teacher: "Suckhdev" },
+          { subject: "Hindi", teacher: "Suckhdev" },
+          { subject: "Computer Science", teacher: "Parminder Kaur" },
+          { subject: "Computer Science", teacher: "Parminder Kaur" }
+        ],
+        8: [
+          { subject: "Drawing", teacher: "Suckhdev" },
+          { subject: "Drawing", teacher: "Suckhdev" },
+          { subject: "Drawing", teacher: "Suckhdev" },
+          { subject: "Phy Edu", teacher: "Amandeep Singh" },
+          { subject: "Phy Edu", teacher: "Amandeep Singh" },
+          { subject: "WL", teacher: "Amandeep Singh" }
+        ],
+        9: allDays("Social Science", "Amritpal Singh")
+      },
+
+      "7th": {
+        1: allDays("Mindfulness Programme", ""),
+        2: allDays("Punjabi", "Amandeep Singh"),
+        3: allDays("English", "Amritpal Singh"),
+        4: allDays("Math", "Kuldeep Kumar"),
+        5: [
+          { subject: "Hindi", teacher: "Suckhdev" },
+          { subject: "Hindi", teacher: "Suckhdev" },
+          { subject: "Hindi", teacher: "Suckhdev" },
+          { subject: "Hindi", teacher: "Suckhdev" },
+          { subject: "Math", teacher: "Kuldeep Kumar" },
+          { subject: "Math", teacher: "Kuldeep Kumar" }
+        ],
+        6: allDays("Science", "Kuldeep Kumar"),
+        7: allDays("Social Science", "Amritpal Singh"),
+        8: [
+          { subject: "Phy Edu", teacher: "Amandeep Singh" },
+          { subject: "Phy Edu", teacher: "Amandeep Singh" },
+          { subject: "English", teacher: "Amritpal Singh" },
+          { subject: "English", teacher: "Amritpal Singh" },
+          { subject: "Computer Science", teacher: "Parminder Kaur" },
+          { subject: "Computer Science", teacher: "Parminder Kaur" }
+        ],
+        9: [
+          { subject: "Drawing", teacher: "Suckhdev" },
+          { subject: "Drawing", teacher: "Suckhdev" },
+          { subject: "Drawing", teacher: "Suckhdev" },
+          { subject: "WL", teacher: "Amandeep Singh" },
+          { subject: "Computer Science", teacher: "Parminder Kaur" },
+          { subject: "Computer Science", teacher: "Parminder Kaur" }
+        ]
+      },
+
+      "8th": {
+        1: allDays("Mindfulness Programme", ""),
+        2: allDays("English", "Amritpal Singh"),
+        3: allDays("Math", "Kuldeep Kumar"),
+        4: [
+          { subject: "Hindi", teacher: "Suckhdev" },
+          { subject: "Hindi", teacher: "Suckhdev" },
+          { subject: "Hindi", teacher: "Suckhdev" },
+          { subject: "Hindi", teacher: "Suckhdev" },
+          { subject: "Computer Science", teacher: "Parminder Kaur" },
+          { subject: "Computer Science", teacher: "Parminder Kaur" }
+        ],
+        5: [
+          { subject: "Math", teacher: "Kuldeep Kumar" },
+          { subject: "Math", teacher: "Kuldeep Kumar" },
+          { subject: "English", teacher: "Amritpal Singh" },
+          { subject: "English", teacher: "Amritpal Singh" },
+          { subject: "Computer Science", teacher: "Parminder Kaur" },
+          { subject: "Computer Science", teacher: "Parminder Kaur" }
+        ],
+        6: allDays("Social Science", "Amritpal Singh"),
+        7: allDays("Punjabi", "Amandeep Singh"),
+        8: allDays("Science", "Kuldeep Kumar"),
+        9: [
+          { subject: "Phy Edu", teacher: "Amandeep Singh" },
+          { subject: "Phy Edu", teacher: "Amandeep Singh" },
+          { subject: "WL", teacher: "Amandeep Singh" },
+          { subject: "Drawing", teacher: "Suckhdev" },
+          { subject: "Drawing", teacher: "Suckhdev" },
+          { subject: "Drawing", teacher: "Suckhdev" }
+        ]
+      }
+    };
+
+    /* ========================================================================
+       2. APPLICATION STATE
+       ======================================================================== */
+    let currentView = "6th"; // '6th' | '7th' | '8th' | 'teacher'
+    let selectedTeacher = TEACHERS[0];
+    let isMinimized = false;
+    let isSimDrawerOpen = false;
+
+    // Optional Time Simulator state (null = real live system clock)
+    let simulatedState = null; // { dayIndex: 0..5|-1, minutes: 0..1439 }
+
+    /* ========================================================================
+       3. HELPER FUNCTIONS
+       ======================================================================== */
+    function getSubjectClass(subject) {
+      const map = {
+        "Science": "subj-science",
+        "Math": "subj-math",
+        "English": "subj-english",
+        "Punjabi": "subj-punjabi",
+        "Hindi": "subj-hindi",
+        "Social Science": "subj-social",
+        "Computer Science": "subj-computer",
+        "Drawing": "subj-drawing",
+        "Phy Edu": "subj-phyedu",
+        "WL": "subj-wl",
+        "Mindfulness Programme": "subj-mindful"
+      };
+      return map[subject] || "subj-wl";
+    }
+
+    function computeTeacherSchedule(teacherName) {
+      const grid = {};
+      let totalPeriods = 0;
+      const classes = ["6th", "7th", "8th"];
+
+      for (let p = 1; p <= 9; p++) {
+        grid[p] = [];
+        for (let d = 0; d < 6; d++) {
+          if (p === 1) {
+            grid[p].push({ subject: "Mindfulness Programme", className: "All Classes" });
+            continue;
+          }
+          let found = null;
+          for (const cls of classes) {
+            const slot = MASTER_DATA[cls][p][d];
+            if (slot && slot.teacher === teacherName) {
+              found = { subject: slot.subject, className: cls + " Class" };
+              totalPeriods++;
+              break;
+            }
+          }
+          grid[p].push(found);
+        }
+      }
+      return { grid, totalPeriods };
+    }
+
+    /**
+     * Returns effective time info (real clock or simulated clock)
+     */
+    function getEffectiveTimeInfo() {
+      const now = new Date();
+      let dayIndex, totalMinutes, seconds, isSimulated = false;
+
+      if (simulatedState) {
+        isSimulated = true;
+        dayIndex = simulatedState.dayIndex;
+        totalMinutes = simulatedState.minutes;
+        seconds = 0;
+      } else {
+        const jsDay = now.getDay(); // 0=Sun, 1=Mon..6=Sat
+        dayIndex = jsDay === 0 ? -1 : jsDay - 1;
+        totalMinutes = now.getHours() * 60 + now.getMinutes();
+        seconds = now.getSeconds();
+      }
+
+      let activeSlot = null;
+      let activeSlotIndex = -1;
+      if (dayIndex >= 0 && totalMinutes >= 540 && totalMinutes < 920) {
+        activeSlotIndex = TIME_SLOTS.findIndex(s => totalMinutes >= s.startMin && totalMinutes < s.endMin);
+        if (activeSlotIndex !== -1) activeSlot = TIME_SLOTS[activeSlotIndex];
+      }
+
+      return { now, dayIndex, totalMinutes, seconds, activeSlot, activeSlotIndex, isSimulated };
+    }
+
+    function formatMinutesTo12H(totalMin) {
+      const h24 = Math.floor(totalMin / 60);
+      const m = totalMin % 60;
+      const ampm = h24 >= 12 ? "PM" : "AM";
+      const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+      return `${h12}:${String(m).padStart(2, "0")} ${ampm}`;
+    }
+
+    /* ========================================================================
+       4. TABLE RENDERING
+       ======================================================================== */
+    function renderTeacherButtons() {
+      const container = document.getElementById("teacherPills");
+      container.innerHTML = '<span class="teacher-pills-label">Select Teacher:</span>';
+
+      TEACHERS.forEach(name => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "teacher-btn" + (name === selectedTeacher ? " active" : "");
+        btn.textContent = name;
+        btn.onclick = () => {
+          selectedTeacher = name;
+          renderTeacherButtons();
+          renderTimetable();
+          renderFloatingTile();
+        };
+        container.appendChild(btn);
+      });
+    }
+
+    function selectView(view) {
+      currentView = view;
+
+      document.querySelectorAll(".nav-card").forEach(card => {
+        card.classList.toggle("active", card.dataset.view === view);
+      });
+
+      const teacherBar = document.getElementById("teacherBar");
+      if (view === "teacher") {
+        teacherBar.classList.add("visible");
+        renderTeacherButtons();
+      } else {
+        teacherBar.classList.remove("visible");
+      }
+
+      renderTimetable();
+      renderFloatingTile();
+    }
+
+    function renderTimetable() {
+      const { dayIndex, activeSlot } = getEffectiveTimeInfo();
+      const activeSlotId = activeSlot ? activeSlot.id : null;
+      const tbody = document.getElementById("tableBody");
+      const titleEl = document.getElementById("tableTitle");
+      const metaEl = document.getElementById("tableMeta");
+      const summaryEl = document.getElementById("teacherSummary");
+
+      document.querySelectorAll("#tableHeadRow th[data-day]").forEach(th => {
+        const d = parseInt(th.dataset.day, 10);
+        const isToday = d === dayIndex;
+        th.classList.toggle("is-today", isToday);
+        th.innerHTML = DAYS[d] + (isToday ? '<span class="today-tag">TODAY</span>' : "");
+      });
+
+      let teacherData = null;
+      if (currentView === "teacher") {
+        teacherData = computeTeacherSchedule(selectedTeacher);
+        titleEl.textContent = `${selectedTeacher} — Teacher Time Table (2026–2027)`;
+        metaEl.textContent = `Weekly Load: ${teacherData.totalPeriods} Teaching Periods (Periods 2–9)`;
+        summaryEl.textContent = `${teacherData.totalPeriods} Weekly Periods`;
+      } else {
+        titleEl.textContent = `${currentView} Class — Time Table (2026–2027)`;
+        metaEl.textContent = "School Timings: 9:00 AM – 3:20 PM";
+      }
+
+      tbody.innerHTML = "";
+
+      TIME_SLOTS.forEach(slot => {
+        const tr = document.createElement("tr");
+        tr.dataset.slotId = slot.id;
+        const isCurrentRow = activeSlotId === slot.id;
+        if (isCurrentRow) tr.classList.add("is-current-row");
+
+        const tdPeriod = document.createElement("td");
+        tdPeriod.className = "period-col";
+        tdPeriod.innerHTML = `
+          <span class="period-name">
+            ${slot.label}
+            ${isCurrentRow ? '<span class="live-pill">LIVE</span>' : ""}
+          </span>
+          <span class="period-time">${slot.time}</span>
+        `;
+        tr.appendChild(tdPeriod);
+
+        if (slot.type === "banner") {
+          tr.classList.add("banner-row", slot.bannerClass);
+          const tdBanner = document.createElement("td");
+          tdBanner.colSpan = 6;
+          tdBanner.className = "banner-cell";
+          if (isCurrentRow) tdBanner.id = "activeCellTarget";
+          tdBanner.textContent = slot.bannerText;
+          tr.appendChild(tdBanner);
+          tbody.appendChild(tr);
+          return;
+        }
+
+        for (let d = 0; d < 6; d++) {
+          const td = document.createElement("td");
+          if (d === dayIndex) td.classList.add("is-today-col");
+          if (isCurrentRow && d === dayIndex) {
+            td.classList.add("is-current-cell");
+            td.id = "activeCellTarget";
+          }
+
+          if (currentView === "teacher") {
+            const entry = teacherData.grid[slot.id][d];
+            if (entry) {
+              const pillClass = getSubjectClass(entry.subject);
+              td.innerHTML = `
+                <div class="slot-content">
+                  <span class="subject-pill ${pillClass}">${entry.subject}</span>
+                  <span class="class-badge">${entry.className}</span>
+                </div>
+              `;
+            } else {
+              td.innerHTML = `<span class="free-slot">Free</span>`;
+            }
+          } else {
+            const entry = MASTER_DATA[currentView][slot.id][d];
+            const pillClass = getSubjectClass(entry.subject);
+            td.innerHTML = `
+              <div class="slot-content">
+                <span class="subject-pill ${pillClass}">${entry.subject}</span>
+                ${entry.teacher ? `<span class="slot-subtext">${entry.teacher}</span>` : ""}
+              </div>
+            `;
+          }
+
+          tr.appendChild(td);
+        }
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    /* ========================================================================
+       5. BIGGER FLOATING PRESENT-PERIOD TILE RENDERER
+       ======================================================================== */
+    function getNextScheduledText(dayIndex, activeSlotIndex) {
+      if (dayIndex < 0) return "Monday 9:00 AM — Assembly";
+
+      if (currentView === "teacher") {
+        const teacherData = computeTeacherSchedule(selectedTeacher);
+        for (let i = activeSlotIndex + 1; i < TIME_SLOTS.length; i++) {
+          const nextSlot = TIME_SLOTS[i];
+          if (nextSlot.type === "period") {
+            const entry = teacherData.grid[nextSlot.id][dayIndex];
+            if (entry) {
+              return `${nextSlot.label}: ${entry.className} — ${entry.subject}`;
+            }
+          }
+        }
+        return "No more classes today";
+      } else {
+        const nextSlot = TIME_SLOTS[activeSlotIndex + 1];
+        if (!nextSlot) return "School Dismissal (3:20 PM)";
+        if (nextSlot.type === "banner") return `${nextSlot.bannerText} (${nextSlot.time})`;
+        const entry = MASTER_DATA[currentView][nextSlot.id][dayIndex];
+        return `${nextSlot.label}: ${entry.subject}${entry.teacher ? " (" + entry.teacher + ")" : ""}`;
+      }
+    }
+
+    function renderFloatingTile() {
+      const tile = document.getElementById("floatingTile");
+      const badge = document.getElementById("tileStatusBadge");
+      const statusText = document.getElementById("tileStatusText");
+      const contextLabel = document.getElementById("tileContextLabel");
+      const body = document.getElementById("tileBody");
+
+      const { dayIndex, totalMinutes, seconds, activeSlot, activeSlotIndex, isSimulated } = getEffectiveTimeInfo();
+
+      // Reset state classes
+      tile.classList.remove("state-live", "state-assembly", "state-recess", "state-free", "state-closed");
+      badge.classList.remove("live", "sim", "closed");
+
+      const viewLabel = currentView === "teacher" ? selectedTeacher : `${currentView} Class`;
+
+      // CASE 1: Outside school hours or Sunday
+      if (!activeSlot) {
+        tile.classList.add("state-closed");
+        badge.classList.add(isSimulated ? "sim" : "closed");
+        statusText.textContent = isSimulated ? "PREVIEW" : "CLOSED";
+        contextLabel.textContent = viewLabel;
+
+        let nextMsg = "Next Session: 9:00 AM (Morning Assembly)";
+        if (dayIndex === -1) {
+          nextMsg = "Sunday — Next Session: Monday 9:00 AM";
+        } else if (totalMinutes < 540) {
+          const minsUntil = 540 - totalMinutes;
+          nextMsg = `Starts in ${minsUntil} min (9:00 AM Assembly)`;
+        } else {
+          const nextDayName = dayIndex === 5 ? "Monday" : DAYS[dayIndex + 1];
+          nextMsg = `Classes ended • Next: ${nextDayName} 9:00 AM`;
+        }
+
+        body.innerHTML = `
+          <div class="tile-main-subject" style="font-size:1.25rem; color:#334155;">
+            School Closed
+          </div>
+          <div class="tile-sub-row">
+            <span>${nextMsg}</span>
+          </div>
+          <div class="tile-footer">
+            <div class="up-next-box">
+              <span class="up-next-label">Tip</span>
+              <span class="up-next-value">Click the clock icon above to preview any period</span>
+            </div>
+            <button type="button" class="btn-locate" onclick="toggleSimDrawer(true)">Preview</button>
+          </div>
+        `;
+        return;
+      }
+
+      // Compute progress & remaining minutes
+      const durationSec = (activeSlot.endMin - activeSlot.startMin) * 60;
+      const elapsedSec = (totalMinutes - activeSlot.startMin) * 60 + seconds;
+      const pct = Math.max(0, Math.min(100, (elapsedSec / durationSec) * 100));
+      const minsLeft = Math.max(1, Math.ceil((durationSec - elapsedSec) / 60));
+
+      badge.classList.add(isSimulated ? "sim" : "live");
+      statusText.textContent = isSimulated ? "PREVIEW" : "LIVE NOW";
+      contextLabel.textContent = `${viewLabel} • ${activeSlot.label}`;
+
+      const upNextText = getNextScheduledText(dayIndex, activeSlotIndex);
+
+      // CASE 2: Assembly or Recess
+      if (activeSlot.type === "banner") {
+        const isAssembly = activeSlot.id === "assembly";
+        tile.classList.add(isAssembly ? "state-assembly" : "state-recess");
+
+        body.innerHTML = `
+          <div class="tile-main-subject">
+            <span class="tile-subject-tag ${isAssembly ? "subj-math" : "subj-social"}">
+              ${activeSlot.bannerText}
+            </span>
+          </div>
+          <div class="tile-sub-row">
+            <span class="tile-teacher-name">All Classes &amp; Staff</span>
+            <span class="tile-time-range">${activeSlot.time}</span>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-meta">
+              <span>${Math.round(pct)}% elapsed</span>
+              <span class="progress-remaining">${minsLeft} min left</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" style="width:${pct.toFixed(1)}%"></div>
+            </div>
+          </div>
+          <div class="tile-footer">
+            <div class="up-next-box">
+              <span class="up-next-label">Up Next</span>
+              <span class="up-next-value">${upNextText}</span>
+            </div>
+            <button type="button" class="btn-locate" onclick="locateActiveCell()">Locate</button>
+          </div>
+        `;
+        return;
+      }
+
+      // CASE 3: Teacher View (Period 1–9)
+      if (currentView === "teacher") {
+        const teacherData = computeTeacherSchedule(selectedTeacher);
+        const entry = teacherData.grid[activeSlot.id][dayIndex];
+
+        if (!entry) {
+          tile.classList.add("state-free");
+          body.innerHTML = `
+            <div class="tile-main-subject">
+              <span class="tile-subject-tag subj-wl">Free Period</span>
+            </div>
+            <div class="tile-sub-row">
+              <span class="tile-teacher-name">${selectedTeacher}</span>
+              <span class="tile-time-range">${activeSlot.time}</span>
+            </div>
+            <div class="progress-wrap">
+              <div class="progress-meta">
+                <span>${Math.round(pct)}% elapsed</span>
+                <span class="progress-remaining">${minsLeft} min left</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" style="width:${pct.toFixed(1)}%"></div>
+              </div>
+            </div>
+            <div class="tile-footer">
+              <div class="up-next-box">
+                <span class="up-next-label">Next Class</span>
+                <span class="up-next-value">${upNextText}</span>
+              </div>
+              <button type="button" class="btn-locate" onclick="locateActiveCell()">Locate</button>
+            </div>
+          `;
+          return;
+        }
+
+        tile.classList.add("state-live");
+        const pillClass = getSubjectClass(entry.subject);
+        body.innerHTML = `
+          <div class="tile-main-subject">
+            <span class="tile-subject-tag ${pillClass}">${entry.subject}</span>
+          </div>
+          <div class="tile-sub-row">
+            <span class="tile-teacher-name">Teaching ${entry.className}</span>
+            <span class="tile-time-range">${activeSlot.time}</span>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-meta">
+              <span>${Math.round(pct)}% elapsed</span>
+              <span class="progress-remaining">${minsLeft} min left</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" style="width:${pct.toFixed(1)}%"></div>
+            </div>
+          </div>
+          <div class="tile-footer">
+            <div class="up-next-box">
+              <span class="up-next-label">Next Class</span>
+              <span class="up-next-value">${upNextText}</span>
+            </div>
+            <button type="button" class="btn-locate" onclick="locateActiveCell()">Locate</button>
+          </div>
+        `;
+        return;
+      }
+
+      // CASE 4: Class View (6th, 7th, 8th — Period 1–9)
+      tile.classList.add("state-live");
+      const entry = MASTER_DATA[currentView][activeSlot.id][dayIndex];
+      const pillClass = getSubjectClass(entry.subject);
+
+      body.innerHTML = `
+        <div class="tile-main-subject">
+          <span class="tile-subject-tag ${pillClass}">${entry.subject}</span>
+        </div>
+        <div class="tile-sub-row">
+          <span class="tile-teacher-name">${entry.teacher ? "Teacher: " + entry.teacher : "All Students"}</span>
+          <span class="tile-time-range">${activeSlot.time}</span>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-meta">
+            <span>${Math.round(pct)}% elapsed</span>
+            <span class="progress-remaining">${minsLeft} min left</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" style="width:${pct.toFixed(1)}%"></div>
+          </div>
+        </div>
+        <div class="tile-footer">
+          <div class="up-next-box">
+            <span class="up-next-label">Up Next</span>
+            <span class="up-next-value">${upNextText}</span>
+          </div>
+          <button type="button" class="btn-locate" onclick="locateActiveCell()">Locate</button>
+        </div>
+      `;
+    }
+
+    /* ========================================================================
+       6. TILE INTERACTIONS (Locate, Minimize, Simulator, Drag-to-Move)
+       ======================================================================== */
+    function locateActiveCell() {
+      const target = document.getElementById("activeCellTarget");
+      if (!target) return;
+      target.scrollIntoView({ behavior: "smooth", block: "center", inline: "center" });
+      target.classList.remove("locate-flash");
+      void target.offsetWidth; // trigger reflow
+      target.classList.add("locate-flash");
+    }
+
+    function toggleMinimizeTile() {
+      isMinimized = !isMinimized;
+      const tile = document.getElementById("floatingTile");
+      tile.classList.toggle("minimized", isMinimized);
+
+      const icon = document.getElementById("iconMinimize");
+      icon.innerHTML = isMinimized
+        ? '<polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line>'
+        : '<line x1="5" y1="12" x2="19" y2="12"></line>';
+    }
+
+    function toggleSimDrawer(forceOpen) {
+      if (isMinimized) toggleMinimizeTile();
+      isSimDrawerOpen = typeof forceOpen === "boolean" ? forceOpen : !isSimDrawerOpen;
+      document.getElementById("simDrawer").classList.toggle("open", isSimDrawerOpen);
+      document.getElementById("btnToggleSim").classList.toggle("active", isSimDrawerOpen);
+    }
+
+    function applySimulatedTime() {
+      const dayVal = parseInt(document.getElementById("simDaySelect").value, 10);
+      const timeVal = document.getElementById("simTimeInput").value || "09:45";
+      const [h, m] = timeVal.split(":").map(Number);
+      simulatedState = { dayIndex: dayVal, minutes: h * 60 + m };
+      updateAllLiveElements(true);
+    }
+
+    function quickSim(timeStr) {
+      document.getElementById("simTimeInput").value = timeStr;
+      // If Sunday was selected, switch to Monday for quick slot preview
+      if (parseInt(document.getElementById("simDaySelect").value, 10) === -1) {
+        document.getElementById("simDaySelect").value = "0";
+      }
+      applySimulatedTime();
+    }
+
+    function resetToLiveTime() {
+      simulatedState = null;
+      updateAllLiveElements(true);
+    }
+
+    // Drag-to-move for desktop
+    function initDraggableTile() {
+      const tile = document.getElementById("floatingTile");
+      const handle = document.getElementById("tileDragHandle");
+      let isDragging = false;
+      let startX = 0, startY = 0, origLeft = 0, origTop = 0;
+
+      handle.addEventListener("mousedown", (e) => {
+        if (window.innerWidth <= 600) return;
+        if (e.target.closest("button")) return;
+        isDragging = true;
+        const rect = tile.getBoundingClientRect();
+        startX = e.clientX;
+        startY = e.clientY;
+        origLeft = rect.left;
+        origTop = rect.top;
+        tile.style.right = "auto";
+        tile.style.bottom = "auto";
+        tile.style.left = origLeft + "px";
+        tile.style.top = origTop + "px";
+        e.preventDefault();
+      });
+
+      document.addEventListener("mousemove", (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        const maxLeft = window.innerWidth - tile.offsetWidth - 8;
+        const maxTop = window.innerHeight - tile.offsetHeight - 8;
+        tile.style.left = Math.max(8, Math.min(maxLeft, origLeft + dx)) + "px";
+        tile.style.top = Math.max(8, Math.min(maxTop, origTop + dy)) + "px";
+      });
+
+      document.addEventListener("mouseup", () => {
+        isDragging = false;
+      });
+    }
+
+    /* ========================================================================
+       7. LIVE CLOCK & AUTO-REFRESH LOOP
+       ======================================================================== */
+    let lastSlotKey = "";
+
+    function updateAllLiveElements(forceTableRender = false) {
+      const { now, dayIndex, totalMinutes, activeSlot, isSimulated } = getEffectiveTimeInfo();
+      const dayNames = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+      const displayDay = dayIndex === -1 ? "Sunday" : dayNames[dayIndex];
+      const displayTime = isSimulated
+        ? formatMinutesTo12H(totalMinutes) + " (Preview)"
+        : now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+
+      document.getElementById("clockDay").textContent = displayDay;
+      document.getElementById("clockTime").textContent = displayTime;
+
+      const dot = document.getElementById("clockDot");
+      dot.classList.toggle("active", !isSimulated && activeSlot !== null);
+      dot.classList.toggle("simulated", isSimulated);
+
+      const footer = document.getElementById("statusFooter");
+      if (activeSlot) {
+        footer.textContent = `${isSimulated ? "Previewing" : "Currently running"}: ${activeSlot.label} (${activeSlot.time})`;
+      } else if (dayIndex === -1) {
+        footer.textContent = "Sunday — School Closed";
+      } else {
+        footer.textContent = "Outside school hours (9:00 AM – 3:20 PM)";
+      }
+
+      const slotKey = `${dayIndex}-${activeSlot ? activeSlot.id : "none"}`;
+      if (forceTableRender || slotKey !== lastSlotKey) {
+        lastSlotKey = slotKey;
+        renderTimetable();
+      }
+
+      renderFloatingTile();
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      initDraggableTile();
+      updateAllLiveElements(true);
+      setInterval(() => updateAllLiveElements(false), 1000);
+    });
+  </script>
+</body>
+</html>
